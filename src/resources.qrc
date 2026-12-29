@@ -1,0 +1,18 @@
+<RCC>
+    <qresource prefix="/">
+        <file alias="Main.qml">Main.qml</file>
+        <file>ActionButton.qml</file>
+        <file>Channels.qml</file>
+        <file>Glyph.qml</file>
+        <file>Ink.qml</file>
+        <file>RecorderSheet.qml</file>
+        <file>Stage.qml</file>
+        <file>Transport.qml</file>
+        <file>WavePlot.qml</file>
+        <file>agent.md</file>
+        <file alias="omarec.svg">../share/omarec.svg</file>
+        <file alias="i18n/en.json">i18n/en.json</file>
+        <file alias="i18n/da.json">i18n/da.json</file>
+        <file>i18n/ar.json</file>
+    </qresource>
+</RCC>

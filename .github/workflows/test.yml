@@ -1,0 +1,40 @@
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Arch Linux / Qt Quick / PipeWire
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Install build, runtime and test dependencies
+        run: |
+          pacman -Syu --noconfirm --needed \
+            git base-devel cmake dbus python desktop-file-utils libarchive librsvg \
+            qt6-base qt6-declarative qt6-svg qt6-wayland \
+            pipewire pipewire-audio libpipewire libsndfile \
+            ttf-jetbrains-mono-nerd noto-fonts
+      - uses: actions/checkout@v6
+      - name: Prepare a desktop user and locale
+        run: |
+          useradd -m tester
+          chown -R tester .
+          sed -i 's/^#en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen
+          locale-gen
+      - name: Check launcher, installer and QML
+        run: |
+          desktop-file-validate share/omarec.desktop
+          bash -n install.sh
+          /usr/lib/qt6/bin/qmllint --unqualified disable src/*.qml
+      - name: Test offscreen with isolated audio
+        run: su tester -c 'LANG=en_US.UTF-8 dbus-run-session -- bin/test'

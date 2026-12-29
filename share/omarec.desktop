@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Omarec
+GenericName=Audio Recorder
+Comment=Record microphones together and export the mix or the original channels
+Keywords=Audio;Sound;Record;Microphone;Mix;PipeWire;
+Exec=omarec open
+Icon=omarec
+Terminal=false
+Categories=AudioVideo;Audio;Recorder;
+StartupWMClass=omarec
+StartupNotify=true
