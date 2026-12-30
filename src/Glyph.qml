@@ -126,6 +126,7 @@ Canvas {
             c.fill()
             break
         case "bottom":
+        case "bottom-right":
         case "rear":
         case "front":
             c.lineWidth = 1.5
@@ -133,7 +134,7 @@ Canvas {
             c.fillStyle = highlight
             if (kind === "rear") dot(9,5.5,2,true)
             else if (kind === "front") c.fillRect(9,4,6,2.5)
-            else c.fillRect(9,17.5,6,2.5)
+            else c.fillRect(kind === "bottom-right" ? 12.5 : 7,17.5,4.5,2.5)
             break
         case "mic":
             c.beginPath()

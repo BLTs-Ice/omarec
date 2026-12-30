@@ -5,34 +5,45 @@
 #include <QRegularExpression>
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 
 namespace {
-constexpr const char *keys[]{"bottom", "rear", "front"};
+// Match each raw channel to its processed alias, even in a partial registry.
+struct Input {
+    const char *key, *node, *channel;
+    float gainDb;
+};
+constexpr Input inputs[]{
+    {"bottom", Devices::Bottom, "AUX0", 37},
+    {"rear", Devices::Rear, "AUX1", 41},
+    {"front", Devices::Front, "AUX2", 33},
+    {"bottom-right", Devices::BottomRight, "AUX3", 38},
+};
 
 bool yes(const QString &value) {
     return value == "true" || value == "1";
 }
 
-int namedSlot(const QString &name) {
-    if (name == Devices::Bottom) return 0;
-    if (name == Devices::Rear) return 1;
-    if (name == Devices::Front) return 2;
+int inputSlot(const Source &source) {
+    for (int i = 0; i < std::ssize(inputs); ++i) {
+        if (source.rawArray ? source.channel == inputs[i].channel : source.name == inputs[i].node) return i;
+    }
     return -1;
 }
 } // namespace
 
 QString Source::title() const {
-    if (slot == 0) return QObject::tr("Bottom");
+    if (slot == 0) return name == Devices::Array || calibrated ? QObject::tr("Bottom left") : QObject::tr("Bottom");
     if (slot == 1) return QObject::tr("Rear");
     if (slot == 2) return QObject::tr("Front");
+    if (slot == 3) return QObject::tr("Bottom right");
     return description.isEmpty() ? name : description;
 }
 
 float Source::gain() const {
-    // Omarchy A #617 applies these gains in the three call sources. Only the
-    // unprocessed array needs the lift, and only in the listening mix.
-    constexpr float db[]{37, 41, 33};
-    return rawArray && !calibrated && slot >= 0 && slot < 3 ? std::pow(10.f, db[slot] / 20.f) : 1.f;
+    // Only lift raw channels in the listening mix. Processed sources already have gain.
+    if (!rawArray || calibrated || slot < 0 || slot >= std::ssize(inputs)) return 1.f;
+    return std::pow(10.f, inputs[slot].gainDb / 20.f);
 }
 
 QJsonObject Source::json() const {
@@ -83,22 +94,19 @@ Sources Devices::list(const Objects &nodes, const Objects &ports) {
         s.calibrated = yes(node.value("omarchy.microphone.gain-applied"));
         const auto cls = node.value("media.class");
         if (s.name.isEmpty() || (cls != "Audio/Source" && !(s.rawArray && cls == "Audio/Source/Internal"))) continue;
-        const int alias = namedSlot(s.name);
-        if (s.rawArray) {
-            // A missing channel tag must never shift front onto AUX3.
-            if (s.channel.isEmpty()) s.channel = port.value("port.name").section('_', -1);
-            if (s.channel != "AUX0" && s.channel != "AUX1" && s.channel != "AUX2") continue;
-            s.slot = s.channel.back().digitValue();
-        } else if (alias >= 0 && (s.calibrated || alias != 0 || s.channel == "MONO")) {
-            s.slot = alias;
-        } else {
+        // The raw channel tag or port suffix is authoritative, never the order of arrival.
+        if (s.rawArray && s.channel.isEmpty()) s.channel = port.value("port.name").section('_', -1);
+        s.slot = inputSlot(s);
+        if (s.rawArray && s.slot < 0) continue;
+        if (s.slot == 0 && !s.rawArray && !s.calibrated && s.channel != "MONO") s.slot = -1;
+        if (s.slot < 0) {
             const bool hardware = s.name.startsWith("alsa_input.") || s.name.startsWith("bluez_input.") ||
                                   yes(port.value("port.physical")) || yes(node.value("node.physical")) ||
                                   node.value("api.alsa.pcm.stream") == "capture";
             if (!hardware || yes(node.value("node.virtual")) || s.name.endsWith(".monitor")) continue;
         }
         if (s.channel.isEmpty()) s.channel = port.value("port.name");
-        s.key = s.slot >= 0 ? QString::fromLatin1(keys[s.slot]) : QString("mic-%1").arg(s.serial);
+        s.key = s.slot >= 0 ? QString::fromLatin1(inputs[s.slot].key) : QString("mic-%1").arg(s.serial);
         // A raw node may exist before it exposes any ports. Prefer each
         // wired port independently, regardless of registry enumeration order.
         const auto previous =

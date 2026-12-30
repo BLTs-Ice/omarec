@@ -173,7 +173,8 @@ struct Window {
     Translator translator{dir.filePath("language")};
     Theme theme{dir.path()};
     FakePicker picker;
-    Backend backend{new DemoCapture, dir.filePath("sessions"), &picker, true};
+    DemoCapture *const capture = new DemoCapture;
+    Backend backend{capture, dir.filePath("sessions"), &picker, true};
     QStringList warnings;
     QQmlApplicationEngine engine;
     QQuickWindow *window = nullptr;
@@ -473,6 +474,30 @@ class OmarecTests : public QObject {
         QVERIFY(QFile::remove(colors));
         QTRY_COMPARE(mark->property("ink").value<QColor>(), QColor("#7aa2f7"));
         QTRY_COMPARE(accentPixel(), QColor("#7aa2f7"));
+        QVERIFY2(ui.warnings.isEmpty(), qPrintable(ui.warnings.join('\n')));
+    }
+
+    void fourthMicrophoneOnPhone() {
+        Window ui;
+        QVERIFY(ui.ready());
+        QTRY_COMPARE(ui.backend.selected(), 3);
+        ui.window->resize(432, 724);
+        Devices::Objects nodes{{1, {{"node.name", Devices::Array}, {"media.class", "Audio/Source/Internal"}}}};
+        Devices::Objects ports;
+        for (int i = 0; i < 4; ++i)
+            ports[i + 2] = {{"node.id", "1"}, {"object.serial", QString::number(i + 2)}, {"port.direction", "out"},
+                            {"audio.channel", QString("AUX%1").arg(i)}};
+        emit ui.capture->available(Devices::list(nodes, ports));
+        QTRY_COMPARE(ui.backend.selected(), 4);
+        QTRY_VERIFY(ui.boundsError("channel-3").isEmpty());
+        QCOMPARE(ui.backend.inputs()[0].toMap()["title"].toString(), "Bottom left");
+        QCOMPARE(ui.backend.inputs()[3].toMap()["title"].toString(), "Bottom right");
+        ui.key(Qt::Key_4);
+        QCOMPARE(ui.backend.selected(), 3);
+        QVERIFY(ui.backend.inputs()[0].toMap()["selected"].toBool());
+        QVERIFY(!ui.backend.inputs()[3].toMap()["selected"].toBool());
+        QVERIFY(ui.tap("channel-3"));
+        QTRY_COMPARE(ui.backend.selected(), 4);
         QVERIFY2(ui.warnings.isEmpty(), qPrintable(ui.warnings.join('\n')));
     }
 

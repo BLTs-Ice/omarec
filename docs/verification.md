@@ -6,15 +6,18 @@ Omarec monitors the PipeWire registry for source nodes and output ports. Opening
 
 ### iPhone 8 Plus D211
 
-The port map and listening gains follow `omarchy-cs42l75-microphones` from [Omarchy A pull request 617](https://github.com/OrchardLinux/omarchy-a/pull/617), including revisions `9741161` and `4de6f67`.
+The [Omarchy A microphone profile](https://github.com/OrchardLinux/omarchy-a/pull/617) exposes a raw array and individual processed inputs. On an iPhone 8 Plus GSM, a separate sound at each opening identified the four slots below. Left and right refer to the display facing you with the charging port at the bottom.
 
 | Microphone | Key | Raw port on `omarchy.cs42l75.array` | Processed alternative | Maximum mix gain for raw input |
 | --- | --- | --- | --- | ---: |
-| Bottom | `bottom` | `AUX0` | `alsa_input.platform-sound.HiFi__Mic__source` | +37 dB |
+| Bottom left | `bottom` | `AUX0` | `alsa_input.platform-sound.HiFi__Mic__source` | +37 dB |
 | Rear | `rear` | `AUX1` | `omarchy.cs42l75.rear` | +41 dB |
 | Front | `front` | `AUX2` | `omarchy.cs42l75.front` | +33 dB |
+| Bottom right | `bottom-right` | `AUX3` | `omarchy.cs42l75.bottom-right` | +38 dB |
 
-When both versions of a microphone are present, Omarec selects its raw port. The unconnected `AUX3` port is excluded. A source marked `omarchy.microphone.gain-applied=true` receives no additional microphone gain. A recording of a processed source preserves the samples delivered by that source. Omarec cannot undo upstream processing.
+When both versions of a microphone are present, Omarec selects its raw port. An older profile may expose `AUX3` only on the raw array. Omarec can use that port directly. If both the port and the processed source are absent, it omits that microphone. A source marked `omarchy.microphone.gain-applied=true` receives no additional microphone gain. A recording of a processed source preserves the samples delivered by that source. Omarec cannot undo upstream processing.
+
+On 30 December 2026, the same D211 showed one mono input with the stock policy. With four inputs enabled in WirePlumber, Omarec 0.1.1 listed three and this version listed all four. In a separate hardware test, each opening produced the strongest level on its own slot. A 180-second reference put bottom right 1.19 dB and 1.07 dB below bottom left on two normal speech passes. The extra decibel in the listening mix compensates for that difference. Raw tracks keep their original levels.
 
 Other physical inputs appear with their device and channel labels. A generic `mic-…` key uses the PipeWire port serial and can change after reconnection.
 
@@ -75,4 +78,4 @@ The installer tests use a temporary home directory and local package fixtures. T
 
 For the stationary noise test, separate sections of a four-second synthetic signal contain noise alone and the target signal. On the development machine, noise energy fell by about 11 dB while the target level changed by approximately −0.02 dB. These measurements apply only to that test signal.
 
-No physical microphone, phone or tablet was used in these tests. A hardware test is still required to confirm capture on a particular device.
+The automated tests use virtual inputs. The iPhone 8 Plus checks above cover source discovery in Omarec and direct hardware measurements outside the app. They do not establish end-to-end recording quality in Omarec.

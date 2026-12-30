@@ -1,5 +1,5 @@
 // Four distinct waveforms, clocked by the private PipeWire daemon in isolated.py.
-// The deliberately loud fourth signal must never be recorded.
+// Slot 3 must stay independent of the front channel and the separate USB input.
 #include <array>
 #include <cmath>
 #include <cstdio>
@@ -63,8 +63,9 @@ int main(int argc, char **argv) {
         source.count = 1;
         source.slot = std::atoi(argv[1]);
         const char *aliases[]{"alsa_input.platform-sound.HiFi__Mic__source", "omarchy.cs42l75.rear",
-                              "omarchy.cs42l75.front", "alsa_input.synthetic-usb", "omarec-test-sink"};
-        if (source.slot > 4) return 1;
+                              "omarchy.cs42l75.front", "omarchy.cs42l75.bottom-right",
+                              "omarec-test-sink", "alsa_input.synthetic-usb"};
+        if (source.slot > 5) return 1;
         name = aliases[source.slot];
         cls = source.slot == 4 ? "Audio/Sink" : "Audio/Source";
         if (source.slot == 4) {
@@ -81,7 +82,7 @@ int main(int argc, char **argv) {
     auto *props = pw_properties_new(PW_KEY_NODE_NAME, name, PW_KEY_MEDIA_CLASS, cls, PW_KEY_NODE_AUTOCONNECT, "false",
                                     PW_KEY_NODE_WANT_DRIVER, "true", PW_KEY_NODE_DESCRIPTION, "Synthetic source",
                                     PW_KEY_NODE_VIRTUAL, "false", nullptr);
-    if (source.count == 1 && source.slot < 3) pw_properties_set(props, "omarchy.microphone.gain-applied", "true");
+    if (source.count == 1 && source.slot < 4) pw_properties_set(props, "omarchy.microphone.gain-applied", "true");
     if (source.pcm) pw_properties_set(props, "api.alsa.path", "hw:OmarecTest,2");
     auto *filter = pw_filter_new_simple(pw_main_loop_get_loop(main), name, props, &events, &source);
     if (!filter) return 2;

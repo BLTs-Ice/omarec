@@ -14,6 +14,8 @@
   "Audio timing was interrupted. Check the recording.": "حدث انقطاع في الصوت. راجع التسجيل.",
   "Auto": "تلقائي",
   "Bottom": "السفلي",
+  "Bottom left": "أسفل اليسار",
+  "Bottom right": "أسفل اليمين",
   "Calibrated": "معاير",
   "Cancelled.": "أُلغي.",
   "Cannot change the recording state.": "تعذّر تغيير حالة التسجيل.",
