@@ -61,10 +61,12 @@ class PipeWireTests : public QObject {
 
     void sharedClockAndNoUnselectedChannels() {
         QTemporaryDir dir;
-        Mic array, alias(0);
+        Mic array, alias(0), right(3);
         Recording capture;
-        QTRY_COMPARE(capture.devices.size(), 3);
+        QTRY_COMPARE(capture.devices.size(), 4);
         QCOMPARE(capture.meters, 0);
+        QCOMPARE(capture.devices.last().key, "bottom-right");
+        QTRY_VERIFY(capture.devices.last().rawArray);
         QCOMPARE(capture.devices.first().key, "bottom");
         capture.engine.start({capture.devices[2], capture.devices[0]}, dir.path(), 320);
         QTRY_VERIFY_WITH_TIMEOUT(capture.done, 7200);
@@ -75,6 +77,7 @@ class PipeWireTests : public QObject {
         QCOMPARE(t.frames, 15360);
         QCOMPARE(t.tracks.first().bits, 0);
         QVERIFY(!QFileInfo::exists(t.file("rear")));
+        QVERIFY(!QFileInfo::exists(t.file("bottom-right")));
         AudioFile bottom(t.file("bottom")), front(t.file("front"));
         std::vector<float> a(t.frames), b(t.frames);
         bottom.read(a.data(), t.frames);
@@ -104,7 +107,7 @@ class PipeWireTests : public QObject {
         status.close();
         Mic array(-1, bits);
         Recording capture(dir.path());
-        QTRY_COMPARE(capture.devices.size(), 3);
+        QTRY_COMPARE(capture.devices.size(), 4);
         // 148,800 frames cross both the header checkpoint and the end of
         // the ring (131,072 frames). The shorter case ends mid-quantum.
         const int duration = bits == 24 ? 3100 : 215;
@@ -114,7 +117,9 @@ class PipeWireTests : public QObject {
         const auto take = Take::load(capture.result.path);
         QCOMPARE(take.bits(), bits);
         QCOMPARE(take.frames, duration * 48);
-        for (int c = 0; c < 3; ++c) {
+        QCOMPARE(take.tracks.size(), 4);
+        QCOMPARE(take.tracks.last().key, "bottom-right");
+        for (int c = 0; c < 4; ++c) {
             AudioFile file(take.file(take.tracks[c].key));
             QCOMPARE(file.bits(), bits);
             std::vector<float> samples(take.frames);
@@ -136,13 +141,16 @@ class PipeWireTests : public QObject {
         }
     }
 
-    void captureThreeDistinctSourcesAndPause() {
+    void captureFourDistinctSourcesAndPause() {
         QTemporaryDir dir;
-        Mic bottom(0), rear(1), front(2), extra(3);
+        Mic bottom(0), rear(1), front(2), right(3), extra(5);
         Recording capture;
-        QTRY_COMPARE(capture.devices.size(), 4);
+        QTRY_COMPARE(capture.devices.size(), 5);
         QVERIFY(capture.devices.first().calibrated);
-        capture.engine.start(capture.devices.mid(0, 3), dir.path());
+        QCOMPARE(capture.devices[3].key, "bottom-right");
+        QVERIFY(capture.devices[3].calibrated);
+        QCOMPARE(capture.devices[3].gain(), 1.f);
+        capture.engine.start(capture.devices.mid(0, 4), dir.path());
         QTRY_VERIFY_WITH_TIMEOUT(capture.meters > 2 || capture.done, 7000);
         QVERIFY(!capture.done);
         capture.engine.pause(true);
@@ -157,8 +165,8 @@ class PipeWireTests : public QObject {
         QTRY_VERIFY(capture.done);
         QVERIFY2(capture.error.isEmpty(), qPrintable(capture.error));
         auto t = Take::load(capture.result.path);
-        QCOMPARE(t.tracks.size(), 3);
-        for (int i = 0; i < 3; ++i) {
+        QCOMPARE(t.tracks.size(), 4);
+        for (int i = 0; i < 4; ++i) {
             AudioFile f(t.file(t.tracks[i].key));
             QCOMPARE(f.frames(), t.frames);
             std::array<float, 256> samples;
@@ -202,9 +210,9 @@ class PipeWireTests : public QObject {
 
     void disconnectDoesNotSwitchToAnotherInput() {
         QTemporaryDir dir;
-        Mic array, extra(3);
+        Mic array, extra(5);
         Recording capture;
-        QTRY_COMPARE(capture.devices.size(), 4);
+        QTRY_COMPARE(capture.devices.size(), 5);
         const Sources first{capture.devices.first()};
         capture.engine.start(first, dir.path());
         QTRY_VERIFY_WITH_TIMEOUT(capture.meters > 2 || capture.done, 7000);

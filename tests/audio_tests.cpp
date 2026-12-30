@@ -9,7 +9,7 @@
 namespace {
 Source source(int slot, int bits = 24) {
     Source s;
-    s.key = QStringList{"bottom", "rear", "front"}[slot];
+    s.key = QStringList{"bottom", "rear", "front", "bottom-right"}[slot];
     s.name = Devices::Array;
     s.rawArray = true;
     s.slot = slot;
@@ -43,7 +43,7 @@ class AudioTests : public QObject {
         QVERIFY(!Panel::match({}, {}).touch);
     }
 
-    void selectOnlyTheThreeWiredChannels() {
+    void preferEachRawMicrophoneOverItsProcessedAlias() {
         Devices::Objects nodes{
             {1, {{"node.name", Devices::Array}, {"media.class", "Audio/Source/Internal"}}},
             {2,
@@ -58,6 +58,10 @@ class AudioTests : public QObject {
              {{"node.name", Devices::Front},
               {"media.class", "Audio/Source"},
               {"omarchy.microphone.gain-applied", "true"}}},
+            {8,
+             {{"node.name", Devices::BottomRight},
+              {"media.class", "Audio/Source"},
+              {"omarchy.microphone.gain-applied", "true"}}},
             {5, {{"node.name", "alsa_input.usb"}, {"media.class", "Audio/Source"}}},
             {6, {{"node.name", "alsa_output.main"}, {"media.class", "Audio/Sink"}}},
             {7, {{"node.name", "virtual-loopback"}, {"media.class", "Audio/Source"}, {"node.virtual", "true"}}}};
@@ -65,33 +69,62 @@ class AudioTests : public QObject {
                                {13, port(1, 14, "AUX1")}, {14, port(2, 15, "MONO")}, {15, port(3, 16, "MONO")},
                                {16, port(4, 17, "MONO")}, {17, port(5, 18, "FL")},   {18, port(5, 19, "FR")},
                                {19, port(6, 20, "FL")},   {20, port(7, 21, "FL")},   {21, port(5, 22, "LFE")}};
+        // The fourth alias appears before the corresponding raw port.
+        ports[9] = port(8, 10, "MONO");
         ports[21]["port.monitor"] = "true";
         auto sources = Devices::list(nodes, ports);
-        QCOMPARE(sources.size(), 5);
-        for (int i = 0; i < 3; ++i) {
+        QCOMPARE(sources.size(), 6);
+        for (int i = 0; i < 4; ++i) {
             QCOMPARE(sources[i].name, Devices::Array);
             QCOMPARE(sources[i].key, source(i).key);
             QCOMPARE(sources[i].channel, source(i).channel);
             QVERIFY(sources[i].gain() > 40);
         }
-        QCOMPARE(sources[3].key, "mic-18");
-        QCOMPARE(sources[4].channel, "FR");
+        QCOMPARE(sources[0].title(), "Bottom left");
+        QCOMPARE(sources[3].title(), "Bottom right");
+        QCOMPARE(sources[3].gain(), std::pow(10.f, 38.f / 20.f));
+        QCOMPARE(sources[4].key, "mic-18");
+        QCOMPARE(sources[5].channel, "FR");
         // Only fall back to a calibrated alias for a missing port.
         ports.remove(13);
+        ports.remove(11);
         sources = Devices::list(nodes, ports);
-        QCOMPARE(sources.size(), 5);
+        QCOMPARE(sources.size(), 6);
         QCOMPARE(sources[1].name, Devices::Rear);
         QCOMPARE(sources[1].gain(), 1.f);
         QVERIFY(sources[2].rawArray);
+        QCOMPARE(sources[3].name, Devices::BottomRight);
+        QCOMPARE(sources[3].gain(), 1.f);
         ports[25] = port(1, 25, "AUX1");
         QCOMPARE(Devices::list(nodes, ports)[1].name, Devices::Array);
         nodes.remove(1);
         sources = Devices::list(nodes, ports);
-        QCOMPARE(sources.size(), 5);
-        for (int i = 0; i < 3; ++i) {
+        QCOMPARE(sources.size(), 6);
+        for (int i = 0; i < 4; ++i) {
             QVERIFY(sources[i].calibrated);
             QCOMPARE(sources[i].gain(), 1.f);
         }
+    }
+
+    void missingPortsNeverShiftTheFourthMicrophone() {
+        Devices::Objects nodes{{1, {{"node.name", Devices::Array}, {"media.class", "Audio/Source/Internal"}}}};
+        Devices::Objects ports{{1, port(1, 1, "AUX4")}, {2, port(1, 2, "")}, {3, port(1, 3, "AUX03")}};
+        QVERIFY(Devices::list(nodes, ports).empty());
+        ports[2]["port.name"] = "capture_AUX3";
+        auto inputs = Devices::list(nodes, ports);
+        QCOMPARE(inputs.size(), 1);
+        QCOMPARE(inputs[0].key, "bottom-right");
+        QCOMPARE(inputs[0].slot, 3);
+        QCOMPARE(inputs[0].channel, "AUX3");
+        inputs[0].calibrated = true;
+        QCOMPARE(inputs[0].gain(), 1.f);
+
+        nodes[1] = {{"node.name", Devices::Bottom}, {"media.class", "Audio/Source"}};
+        inputs = Devices::list(nodes, {{1, port(1, 1, "MONO")}});
+        QCOMPARE(inputs.size(), 1);
+        QCOMPARE(inputs[0].key, "bottom");
+        QCOMPARE(inputs[0].title(), "Bottom");
+        QCOMPARE(inputs[0].gain(), 1.f);
     }
 
     void integerEvidence() {

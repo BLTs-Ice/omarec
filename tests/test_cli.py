@@ -78,10 +78,10 @@ class CommandTests(unittest.TestCase):
             try:
                 for _ in range(20):
                     devices = cli("sources")["sources"]
-                    if len(devices) == 3:
+                    if len(devices) == 4:
                         break
                     time.sleep(.02)
-                self.assertEqual([s["key"] for s in devices], ["bottom", "rear", "front"])
+                self.assertEqual([s["key"] for s in devices], ["bottom", "rear", "front", "bottom-right"])
                 destination = ROOT / "recordings"
                 options = ["--seconds", "1", "--output", destination]
                 for inputs in ["front,front", "missing", "rear,mic-9999"]:
@@ -90,11 +90,19 @@ class CommandTests(unittest.TestCase):
                 take = cli("record", "--inputs", "all", *options)
                 self.assertEqual(take["frames"], 48000)
                 self.assertTrue(take["complete"])
-                self.assertEqual([s["channel"] for s in take["channels"]], ["AUX0", "AUX1", "AUX2"])
+                self.assertEqual([s["channel"] for s in take["channels"]], ["AUX0", "AUX1", "AUX2", "AUX3"])
                 # A virtual DSP source cannot prove a physical sample width.
                 self.assertTrue(all(s["sourceBits"] is None for s in take["channels"]))
                 self.assertEqual(cli("export", take["path"], "--output", ROOT / "all.wav",
                                      "--track", "all")["storage"], "FLOAT")
+                self.assertEqual(cli("inspect", take["path"]), take)
+                self.assertEqual(len(cli("export", take["path"], "--output", ROOT / "mix.wav")["delays"]), 4)
+                right = cli("record", "--inputs", "bottom-right", *options)
+                self.assertEqual([s["key"] for s in right["channels"]], ["bottom-right"])
+                self.assertEqual(set(p.name for p in Path(right["path"]).glob("*.wav")), {"bottom-right.wav"})
+                self.assertEqual(cli("inspect", right["path"]), right)
+                single = cli("export", take["path"], "--output", ROOT / "right.wav", "--track", "bottom-right")
+                self.assertEqual(single["frames"], take["frames"])
                 self.interrupt_recording(ROOT / "partial")
             finally:
                 mic.terminate()

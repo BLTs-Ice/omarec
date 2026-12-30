@@ -10,6 +10,8 @@
   "Audio timing was interrupted. Check the recording.": "Lydstrømmen blev afbrudt. Kontrollér optagelsen.",
   "Auto": "Auto",
   "Bottom": "Bund",
+  "Bottom left": "Nederst til venstre",
+  "Bottom right": "Nederst til højre",
   "Calibrated": "Kalibreret",
   "Cancelled.": "Annulleret.",
   "Cannot change the recording state.": "Kan ikke skifte optagetilstand.",

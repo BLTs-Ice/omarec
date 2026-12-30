@@ -11,7 +11,7 @@ namespace {
 void validate(const Sources &tracks, int rate) {
     if (rate < 8000 || rate > 192000 || tracks.isEmpty() || tracks.size() > 32)
         throw AudioError(QObject::tr("Invalid channel count or sample rate."));
-    static const QRegularExpression key("^(bottom|rear|front|mic-[0-9]{1,20})$");
+    static const QRegularExpression key("^(bottom|rear|front|bottom-right|mic-[0-9]{1,20})$");
     QSet<QString> keys;
     for (const auto &s : tracks) {
         if (!key.match(s.key).hasMatch() || keys.contains(s.key) || (s.bits != 0 && s.bits != 16 && s.bits != 24))

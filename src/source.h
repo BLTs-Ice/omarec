@@ -31,6 +31,7 @@ inline constexpr auto Array = "omarchy.cs42l75.array";
 inline constexpr auto Bottom = "alsa_input.platform-sound.HiFi__Mic__source";
 inline constexpr auto Rear = "omarchy.cs42l75.rear";
 inline constexpr auto Front = "omarchy.cs42l75.front";
+inline constexpr auto BottomRight = "omarchy.cs42l75.bottom-right";
 
 using Properties = QMap<QString, QString>;
 using Objects = QMap<quint32, Properties>;

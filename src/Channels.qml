@@ -115,7 +115,7 @@ Item {
                     Layout.preferredWidth: 22
                     Layout.preferredHeight: 22
                     kind: channel.row.slot === -2 ? "mix"
-                          : ["bottom", "rear", "front"][channel.row.slot] ?? "mic"
+                          : ["bottom", "rear", "front", "bottom-right"][channel.row.slot] ?? "mic"
                     ink: channel.chosen ? theme.foreground : theme.soft
                     highlight: channel.chosen ? theme.accent : theme.soft
                 }

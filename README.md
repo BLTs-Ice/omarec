@@ -49,12 +49,13 @@ The application follows the language selected in Omarchy. English is the source 
 ## Recordings and audio quality
 
 - Each take has its own folder under `Omarec` in your Music directory. It contains `take.json` and one mono WAV per input. Quick exports go to `Omarec/Exports`.
-- On the iPhone 8 Plus D211, Omarec recognises the bottom, rear and front microphones described in [Omarchy A pull request 617](https://github.com/OrchardLinux/omarchy-a/pull/617). It prefers the raw `AUX0`, `AUX1` and `AUX2` ports and skips the unconnected `AUX3` port.
+- With the [Omarchy A microphone profile](https://github.com/OrchardLinux/omarchy-a/pull/617), Omarec can select four microphones on the iPhone 8 Plus GSM (D211). Bottom left keeps its original key, `bottom`. The other keys are `rear`, `front` and `bottom-right`. Left and right refer to the phone held upright with its screen facing you.
+- Omarec prefers each raw port over its processed counterpart. If PipeWire exposes only a single mono input, you will see one input. See the [channel map](docs/verification.md#iphone-8-plus-d211).
 - Omarec stores confirmed 24-bit and 16-bit PCM streams at their reported precision. When the input precision is unknown, it preserves the PipeWire samples in a 32-bit floating-point WAV. Exporting those samples to 24-bit FLAC cannot establish the source precision.
-- At 48 kHz, three 24-bit channels use about 25.9 MB per minute. Mix previews and exports need additional space.
+- At 48 kHz, four 24-bit channels use about 34.6 MB per minute. Mix previews and exports need additional space.
 - If a selected input disconnects, Omarec stops capture and keeps the common recorded interval. It never switches to another microphone on its own.
 
-**Hardware coverage.** Tests exercise 83 iPhone and iPad display profiles, virtual PipeWire devices and synthetic audio. Physical microphone availability depends on the device, driver and PipeWire configuration. We have not verified capture on a physical phone or tablet.
+**Hardware coverage.** Tests exercise 83 iPhone and iPad display profiles, virtual PipeWire devices and synthetic audio. Physical microphone availability depends on the device, driver and PipeWire configuration. On an iPhone 8 Plus GSM, we verified single-input and four-input discovery. See [verification](docs/verification.md#iphone-8-plus-d211) for the test conditions.
 
 ## Other installation options
 
@@ -125,7 +126,7 @@ omarec export "$take" --track all --output "$work/channels.wav" --json
 omarec export "$take" --track front --output "$work/front.wav" --json
 ```
 
-For live input, `omarec sources --json` lists selectable port keys. The command `omarec record --inputs bottom,rear,front --seconds 10 --output DIRECTORY --json` starts a **real microphone recording** using those keys. Use `--inputs all` to select all eligible inputs. Press `Ctrl+C` to stop early and finalise the file headers. Exports never overwrite existing files.
+For live input, `omarec sources --json` lists selectable port keys. The command `omarec record --inputs bottom,bottom-right --seconds 10 --output DIRECTORY --json` starts a **real microphone recording** using those keys. Use `--inputs all` to select all eligible inputs. Press `Ctrl+C` to stop early and finalise the file headers. Exports never overwrite existing files.
 
 Run `omarec --help` for the command list. The optional `omarec skill install` command installs a local guide for coding agents at `~/.agents/skills/omarec/SKILL.md`.
 
